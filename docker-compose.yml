@@ -1,0 +1,55 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: ward-report-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: ward-report
+    volumes:
+      - mongodb_data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - ward-report-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ward-report-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 5001
+      MONGO_URI: mongodb://mongodb:27017/ward-report
+      JWT_SECRET: ${JWT_SECRET:-ward-report-secret-key-change-in-production}
+      JWT_EXPIRES_IN: 7d
+      CLIENT_URL: http://localhost
+    ports:
+      - "5001:5001"
+    depends_on:
+      - mongodb
+    networks:
+      - ward-report-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost/api
+    container_name: ward-report-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - ward-report-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  ward-report-network:
+    driver: bridge
