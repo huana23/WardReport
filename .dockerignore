@@ -10,3 +10,4 @@ dist
 Dockerfile
 docker-compose*.yml
 .dockerignore
+.cache
